@@ -1,0 +1,179 @@
+﻿<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<title>🎄 Catch the Gift</title>
+
+<style>
+body {
+  margin: 0;
+  background: linear-gradient(#1e3c72, #2a5298);
+  overflow: hidden;
+  font-family: Arial, sans-serif;
+  color: white;
+}
+
+#overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.85);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+}
+
+#startBox {
+  background: #2a5298;
+  padding: 30px;
+  border-radius: 15px;
+  text-align: center;
+  width: 260px;
+}
+
+input {
+  width: 90%;
+  padding: 8px;
+  font-size: 16px;
+  border-radius: 8px;
+  border: none;
+  margin-bottom: 10px;
+}
+
+button {
+  padding: 10px 20px;
+  font-size: 16px;
+  border-radius: 10px;
+  border: none;
+  cursor: pointer;
+}
+
+#score {
+  position: fixed;
+  top: 10px;
+  left: 10px;
+  font-size: 18px;
+  background: rgba(0,0,0,0.4);
+  padding: 10px;
+  border-radius: 10px;
+}
+
+.gift {
+  position: absolute;
+  font-size: 40px;
+  cursor: pointer;
+}
+</style>
+</head>
+
+<body>
+
+<div id="overlay">
+  <div id="startBox">
+    <h2>🎁 Catch the Gift</h2>
+    <p>Dein Name:</p>
+    <input id="playerName" placeholder="Name eingeben">
+    <button id="startBtn">Start</button>
+  </div>
+</div>
+
+<div id="score">
+  Spieler: <span id="nameDisplay">-</span><br>
+  Punkte: <span id="points">0</span><br>
+  Highscore: <span id="highscore">-</span>
+</div>
+
+<script>
+let score = 0;
+let time = 30;
+let playerName = "";
+let gameInterval;
+let timer;
+
+/* ===== HIGHSCORE – SICHER LADEN ODER NEU ERSTELLEN ===== */
+let savedHigh;
+try {
+  savedHigh = JSON.parse(localStorage.getItem("highscore"));
+  if (!savedHigh || typeof savedHigh !== "object" ||
+      typeof savedHigh.name !== "string" ||
+      typeof savedHigh.score !== "number") {
+    throw "invalid";
+  }
+} catch {
+  savedHigh = { name: "-", score: 0 };
+  localStorage.setItem("highscore", JSON.stringify(savedHigh));
+}
+
+document.getElementById("highscore").innerText =
+  savedHigh.name + " – " + savedHigh.score;
+
+/* ===== START BUTTON ===== */
+document.getElementById("startBtn").addEventListener("click", startGame);
+
+function startGame() {
+  playerName = document.getElementById("playerName").value.trim();
+  if (playerName === "") playerName = "Spieler";
+
+  document.getElementById("nameDisplay").innerText = playerName;
+  document.getElementById("overlay").style.display = "none";
+
+  score = 0;
+  time = 30;
+  document.getElementById("points").innerText = "0";
+
+  gameInterval = setInterval(spawnGift, 800);
+  timer = setInterval(gameTimer, 1000);
+}
+
+/* ===== SPIEL ===== */
+function spawnGift() {
+  const gift = document.createElement("div");
+  gift.className = "gift";
+  gift.innerText = "🎁";
+  gift.style.left = Math.random() * (window.innerWidth - 50) + "px";
+  gift.style.top = "-50px";
+
+  document.body.appendChild(gift);
+
+  let fall = setInterval(() => {
+    gift.style.top = gift.offsetTop + 5 + "px";
+    if (gift.offsetTop > window.innerHeight) {
+      gift.remove();
+      clearInterval(fall);
+    }
+  }, 30);
+
+  gift.addEventListener("click", () => {
+    score++;
+    document.getElementById("points").innerText = score;
+    gift.remove();
+    clearInterval(fall);
+  });
+}
+
+/* ===== TIMER & ENDE ===== */
+function gameTimer() {
+  time--;
+  if (time <= 0) {
+    clearInterval(gameInterval);
+    clearInterval(timer);
+
+    if (score > savedHigh.score) {
+      savedHigh = { name: playerName, score: score };
+      localStorage.setItem("highscore", JSON.stringify(savedHigh));
+      alert("🏆 Neuer Highscore!\n" + playerName + ": " + score);
+    } else {
+      alert("🎄 Spiel vorbei!\n" + playerName + ": " + score);
+    }
+
+    document.getElementById("highscore").innerText =
+      savedHigh.name + " – " + savedHigh.score;
+
+    document.getElementById("overlay").style.display = "flex";
+    document.getElementById("playerName").value = "";
+  }
+}
+</script>
+
+</body>
+</html>
